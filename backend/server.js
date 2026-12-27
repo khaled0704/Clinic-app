@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('./lib/prisma');
 const requireAuth = require('./middleware/auth');
-
+const requireRole = require('./middleware/role')
 const app = express();
 const PORT = 3000;
 
@@ -18,7 +18,7 @@ app.get('/api/patients', requireAuth, async (req,res)=>{
     res.json(patients);
 });
 
-app.post('/api/patients', requireAuth, async(req,res)=>{
+app.post('/api/patients', requireAuth, requireRole('ADMIN', 'RECEPTION'), async(req,res)=>{
     const {firstName, lastName, birthDate, gender, phone} = req.body || {};
     if (!firstName || !lastName || !birthDate ||!gender || !phone){
         return res.status(400).json({error: 'All fields are required'});
@@ -44,6 +44,64 @@ app.post('/api/login', async(req,res)=>{
     const token = jwt.sign({userId: user.id, role: user.role}, process.env.JWT_SECRET,{expiresIn: '8h',});
     res.json({token});
 });
+
+app.post('/api/users', requireAuth, requireRole('ADMIN'), async(req,res)=>{
+    const {name,email,password,role} = req.body || {};
+    if(!name || !email || !password || !role){
+        return res.status(400).json({error: 'All fields are required'});
+    }
+
+    const passwordHash = await bcrypt.hash(password,10);
+  try {
+    const user = await prisma.user.create({
+      data: { name, email, passwordHash, role },
+    });
+    res.status(201).json({ id: user.id, name: user.name, role: user.role });
+  } catch (error) {
+    if (error.code === 'P2002') {
+      return res.status(409).json({ error: 'Email already used' });
+    }
+    throw error;
+  }
+});
+
+app.post('/api/appointments',requireAuth,requireRole('ADMIN','RECEPTION'), async (req,res)=>{
+    const { patientId, doctorId, date} = req.body || {};
+    if (!patientId || !doctorId ||!date){
+        return res.status(400).json({error:'patientId,doctorId and date are required'});
+    }
+
+    const patient = await prisma.patient.findUnique({where: {id:Number(patientId) } });
+    if (!patient) {
+        return res.status(404).json({error:'Patient not found'});
+    }
+    const doctor = await prisma.user.findUnique({where:{id:Number(doctorId)}});
+    if (!doctor || doctor.role !== 'DOCTOR'){
+        return res.status(400).json({error: 'This user is not a doctor'});
+    }
+
+    const taken = await prisma.appointment.findFirst({
+        where: {doctorId: doctor.id, date:new Date(date),status:'SCHEDULED'},
+    });
+    if (taken){
+        return res.status(409).json({error: 'this doctor is already booked at that time'});
+    }
+    const appointment = await prisma.appointment.create({
+        data: {patientId: patient.id, doctorId: doctor.id, date: new Date(date)},
+    });
+    res.status(201).json(appointment);
+});
+
+app.get('/api/appointments', requireAuth, async(req,res)=>{
+    const appointments = await prisma.appointment.findMany({
+        include:{
+            patient: {select:{ firstName: true, lastName: true } },
+            doctor: {select: {name:true}},
+        },
+        orderBy: {date:'asc'},
+    });
+    res.json(appointments);
+})
 
 app.listen(PORT, ()=>{
     console.log(`Server running on http://localhost:${PORT}`);
