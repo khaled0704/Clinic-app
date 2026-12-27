@@ -103,6 +103,26 @@ app.get('/api/appointments', requireAuth, async(req,res)=>{
     res.json(appointments);
 })
 
+app.patch('/api/appointments/:id/status',requireAuth, async(req,res)=>{
+    const id = Number(req.params.id);
+    const { status } = req.body || {};
+    const allowed = ['SCHEDULED', 'DONE', 'CANCELLED', 'NO_SHOW'];
+
+    if(!Number.isInteger(id) || !allowed.includes(status)){
+        return res.status(400).json({error:'Invalid id or status'});
+    }
+
+    const appointment = await prisma.appointment.findUnique({where: { id } });
+    if (!appointment){
+        return res.status(404).json({error : 'Appoinment not found'});
+    }
+    const updated = await prisma.appointment.update({
+        where: {id},
+        data: {status},
+    });
+    res.json(updated);
+});
+
 app.listen(PORT, ()=>{
     console.log(`Server running on http://localhost:${PORT}`);
 });
