@@ -3,12 +3,13 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('./lib/prisma');
 const requireAuth = require('./middleware/auth');
-const requireRole = require('./middleware/role')
+const requireRole = require('./middleware/role');
+const cookieParser = require('cookie-parser');
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
-
+app.use(cookieParser());
 app.get('/api/health', (req,res)=>{
     res.json({ status: 'ok'});
 });
@@ -42,7 +43,13 @@ app.post('/api/login', async(req,res)=>{
     }
 
     const token = jwt.sign({userId: user.id, role: user.role}, process.env.JWT_SECRET,{expiresIn: '8h',});
-    res.json({token});
+    res.cookie('token',token,{
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: (false),
+        maxAge: 8 * 60 * 60 * 1000,
+    });
+    res.json({role: user.role});
 });
 
 app.post('/api/users', requireAuth, requireRole('ADMIN'), async(req,res)=>{
@@ -122,6 +129,15 @@ app.patch('/api/appointments/:id/status',requireAuth, async(req,res)=>{
     });
     res.json(updated);
 });
+
+app.get('/api/me', requireAuth,(req,res)=>{
+    res.json(req.user);
+});
+
+app.post('/api/logout',(req,res)=>{
+    res.clearCookie('token');
+    res.json({message: 'Logged out'});
+})
 
 app.listen(PORT, ()=>{
     console.log(`Server running on http://localhost:${PORT}`);
