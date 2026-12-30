@@ -139,6 +139,14 @@ app.post('/api/logout',(req,res)=>{
     res.json({message: 'Logged out'});
 })
 
+app.get('/api/doctors', requireAuth,async(req,res)=>{
+    const doctors = await prisma.user.findMany({
+        where: {role: 'DOCTOR'},
+        select: {id:true,name:true},
+    });
+    res.json(doctors);
+});
+
 app.listen(PORT, ()=>{
     console.log(`Server running on http://localhost:${PORT}`);
 });

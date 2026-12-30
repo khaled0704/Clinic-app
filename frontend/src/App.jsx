@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Patients from './Patients';
+import Appointments from './Appointments';
 
 export default function app(){
   const [user, setUser] = useState(null);
@@ -40,6 +41,7 @@ export default function app(){
         <p>Logged in as {user.role}</p>
         <button onClick={handleLogout}>LogOut</button>
         <Patients />
+        <Appointments />
       </div>
     );
   }
