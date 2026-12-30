@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Patients from './Patients';
 
 export default function app(){
   const [user, setUser] = useState(null);
@@ -35,9 +36,10 @@ export default function app(){
   if(user){
     return(
       <div>
-        <h1>Clinice</h1>
+        <h1>Clinic</h1>
         <p>Logged in as {user.role}</p>
         <button onClick={handleLogout}>LogOut</button>
+        <Patients />
       </div>
     );
   }
