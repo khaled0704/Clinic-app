@@ -36,7 +36,16 @@ export default function Appointments() {
     setForm(empty);
     get('/api/appointments', setAppointments);
   }
-
+  async function setStatus(id,status){
+    setError('');
+    const res = await fetch(`/api/appointments/${id}/status`,{
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if(!res.ok) return setError((await res.json()).error);
+    get('/api/appointments',setAppointments);
+  }
   return (
     <div>
       <h2>Appointments</h2>
@@ -68,6 +77,15 @@ export default function Appointments() {
               <td>{a.patient.firstName} {a.patient.lastName}</td>
               <td>{a.doctor.name}</td>
               <td>{a.status}</td>
+              <td>
+                {a.status === 'SCHEDULED' && (
+                  <>
+                    <button onClick={() => setStatus(a.id, 'DONE')}>Done</button>
+                    <button onClick={() => setStatus(a.id, 'NO_SHOW')}>No-show</button>
+                    <button onClick={() => setStatus(a.id, 'CANCELLED')}>Cancel</button>
+                  </>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

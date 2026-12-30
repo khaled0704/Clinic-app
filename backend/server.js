@@ -123,6 +123,13 @@ app.patch('/api/appointments/:id/status',requireAuth, async(req,res)=>{
     if (!appointment){
         return res.status(404).json({error : 'Appoinment not found'});
     }
+      if (appointment.status !== 'SCHEDULED') {
+    return res.status(409).json({ error: 'This appointment is already closed' });
+    }
+    if ((status === 'DONE' || status === 'NO_SHOW') && appointment.date > new Date()) {
+        return res.status(400).json({ error: 'This appointment has not happened yet' });
+    }
+    
     const updated = await prisma.appointment.update({
         where: {id},
         data: {status},
