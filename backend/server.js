@@ -78,7 +78,9 @@ app.post('/api/appointments',requireAuth,requireRole('ADMIN','RECEPTION'), async
     if (!patientId || !doctorId ||!date){
         return res.status(400).json({error:'patientId,doctorId and date are required'});
     }
-
+    if (!Number.isInteger(Number(patientId)) || !Number.isInteger(Number(doctorId)) || isNaN(Date.parse(date))) {
+    return res.status(400).json({ error: 'Invalid patient, doctor or date' });
+    }
     const patient = await prisma.patient.findUnique({where: {id:Number(patientId) } });
     if (!patient) {
         return res.status(404).json({error:'Patient not found'});
@@ -102,6 +104,7 @@ app.post('/api/appointments',requireAuth,requireRole('ADMIN','RECEPTION'), async
 
 app.get('/api/appointments', requireAuth, async(req,res)=>{
     const appointments = await prisma.appointment.findMany({
+        where: req.user.role === 'DOCTOR' ? { doctorId: req.user.userId } : {},
         include:{
             patient: { select: { firstName: true, lastName: true, birthDate: true, gender: true } },
             doctor: {select: {name:true}},
@@ -130,7 +133,10 @@ app.patch('/api/appointments/:id/status',requireAuth, async(req,res)=>{
     if (!appointment){
         return res.status(404).json({error : 'Appoinment not found'});
     }
-      if (appointment.status !== 'SCHEDULED') {
+    if (req.user.role === 'DOCTOR' && appointment.doctorId !== req.user.userId) {
+    return res.status(403).json({ error: 'This is not your appointment' });
+    }
+    if (appointment.status !== 'SCHEDULED') {
     return res.status(409).json({ error: 'This appointment is already closed' });
     }
     if ((status === 'DONE' || status === 'NO_SHOW') && appointment.date > new Date()) {
