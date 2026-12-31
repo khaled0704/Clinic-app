@@ -71,7 +71,6 @@ export default function App() {
           <button className={tab === 'patients' ? 'active' : ''} onClick={() => setTab('patients')}>Patients</button>
         </nav>
       </header>
-      <main>{tab === 'appointments' ? <Appointments /> : <Patients />}</main>
-    </>
+      <main>{tab === 'appointments' ? <Appointments role={user.role} /> : <Patients role={user.role} />}</main>    </>
   );
 }

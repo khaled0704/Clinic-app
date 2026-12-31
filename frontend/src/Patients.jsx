@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const empty = { firstName: '', lastName: '', birthDate: '', gender: 'MALE', phone: '' };
 
-export default function Patients() {
+export default function Patients({ role }) {
   const [patients, setPatients] = useState([]);
   const [form, setForm] = useState(empty);
   const [error, setError] = useState('');
@@ -37,6 +37,7 @@ export default function Patients() {
   return (
     <section>
       <h2>Patients</h2>
+      {role !== 'DOCTOR' && (
       <form className="entry" onSubmit={handleAdd}>
         <input name="firstName" aria-label="First name" placeholder="First name" value={form.firstName} onChange={change} required />
         <input name="lastName" aria-label="Last name" placeholder="Last name" value={form.lastName} onChange={change} required />
@@ -48,6 +49,7 @@ export default function Patients() {
         <input name="phone" aria-label="Phone" placeholder="Phone" value={form.phone} onChange={change} required />
         <button type="submit">Add patient</button>
       </form>
+      )}
       {error && <p className="error">{error}</p>}
       <div className="table-wrap">
         <table>

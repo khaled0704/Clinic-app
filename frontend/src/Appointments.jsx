@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const empty = { patientId: '', doctorId: '', date: '' };
 const labels = { DONE: 'Done', NO_SHOW: 'No-show', CANCELLED: 'Cancelled' };
 
-export default function Appointments() {
+export default function Appointments({ role }) {
   const [appointments, setAppointments] = useState([]);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
@@ -60,6 +60,7 @@ export default function Appointments() {
   return (
     <section>
       <h2>Appointments</h2>
+      {role !== 'DOCTOR' && (
       <form className="entry" onSubmit={handleBook}>
         <select name="patientId" aria-label="Patient" value={form.patientId} onChange={change} required>
           <option value="">Choose a patient</option>
@@ -76,6 +77,7 @@ export default function Appointments() {
         <input name="date" type="datetime-local" aria-label="Date and time" value={form.date} onChange={change} required />
         <button type="submit">Book appointment</button>
       </form>
+      )}
       {error && <p className="error">{error}</p>}
       {appointments.length === 0 && <p>No appointments yet. Book the first one above.</p>}
 
