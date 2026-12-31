@@ -52,4 +52,20 @@ model Appointment{
   status AppointmentStatus @default(SCHEDULED)
   notes String?
   createdAt DateTime @default(now())
+  invoice Invoice?
+}
+
+enum InvoiceStatus{
+  UNPAID
+  PAID
+}
+
+model Invoice {
+  id Int @id @default(autoincrement())
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  appointmentId Int @unique
+  amount Decimal @db.Decimal(10,3)
+  status InvoiceStatus @default(UNPAID)
+  createdAt DateTime @default(now())
+  paidAt DateTime?
 }

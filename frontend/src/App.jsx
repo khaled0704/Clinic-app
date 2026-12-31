@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Patients from './Patients';
 import Appointments from './Appointments';
+import Invoices from './Invoices';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -33,6 +34,7 @@ export default function App() {
 
   async function handleLogout() {
     await fetch('/api/logout', { method: 'POST' });
+    setTab('appointments');
     setUser(null);
   }
 
@@ -69,8 +71,15 @@ export default function App() {
         <nav className="tabs">
           <button className={tab === 'appointments' ? 'active' : ''} onClick={() => setTab('appointments')}>Appointments</button>
           <button className={tab === 'patients' ? 'active' : ''} onClick={() => setTab('patients')}>Patients</button>
+          {user.role !== 'DOCTOR' && (
+            <button className={tab === 'invoices' ? 'active' : ''} onClick={() => setTab('invoices')}>Invoices</button>
+          )}
         </nav>
       </header>
-      <main>{tab === 'appointments' ? <Appointments role={user.role} /> : <Patients role={user.role} />}</main>    </>
+      <main>
+        {tab === 'appointments' && <Appointments role={user.role} />}
+        {tab === 'patients' && <Patients role={user.role} />}
+        {tab === 'invoices' && <Invoices />}
+      </main>    </>
   );
 }

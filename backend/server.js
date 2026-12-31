@@ -108,6 +108,7 @@ app.get('/api/appointments', requireAuth, async(req,res)=>{
         include:{
             patient: { select: { firstName: true, lastName: true, birthDate: true, gender: true } },
             doctor: {select: {name:true}},
+            invoice: { select: { id: true } },
         },
         orderBy: {date:'asc'},
     });
@@ -166,6 +167,8 @@ app.get('/api/doctors', requireAuth,async(req,res)=>{
     });
     res.json(doctors);
 });
+
+app.use('/api/invoices', require('./routes/invoices'));
 
 app.listen(PORT, ()=>{
     console.log(`Server running on http://localhost:${PORT}`);
