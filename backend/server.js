@@ -1,3 +1,4 @@
+const getRisk = require('./lib/risk');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -102,12 +103,18 @@ app.post('/api/appointments',requireAuth,requireRole('ADMIN','RECEPTION'), async
 app.get('/api/appointments', requireAuth, async(req,res)=>{
     const appointments = await prisma.appointment.findMany({
         include:{
-            patient: {select:{ firstName: true, lastName: true } },
+            patient: { select: { firstName: true, lastName: true, birthDate: true, gender: true } },
             doctor: {select: {name:true}},
         },
         orderBy: {date:'asc'},
     });
-    res.json(appointments);
+    const withRisk = await Promise.all(
+        appointments.map(async (a) => ({
+            ...a,
+            risk: a.status === "SCHEDULED" ? await getRisk(a) : null,
+        }))
+    );
+    res.json(withRisk);
 })
 
 app.patch('/api/appointments/:id/status',requireAuth, async(req,res)=>{

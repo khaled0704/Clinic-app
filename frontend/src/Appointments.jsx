@@ -90,6 +90,7 @@ export default function Appointments() {
                   <strong>{a.patient.firstName} {a.patient.lastName}</strong>
                   <span>with {a.doctor.name}</span>
                 </div>
+                {a.risk?.high_risk && <span className="risk">⚠ High risk</span>}
                 {a.status === 'SCHEDULED' ? (
                   <div className="actions">
                     <button className="quiet" onClick={() => setStatus(a.id, 'DONE')}>Done</button>

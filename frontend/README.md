@@ -14,3 +14,10 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the Oxlint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+
+## No-show prediction
+Logistic regression trained on the Kaggle "Medical Appointment No Shows" dataset (AUC 0.67).
+Limits: Brazilian data from 2016; about 1 in 3 flagged patients actually miss.
+
+In `ai`: create a venv, `pip install -r requirements.txt`, put the dataset in `data/`,
+run `python clean.py`, `python train.py`, then `uvicorn service:app --port 8000`.
