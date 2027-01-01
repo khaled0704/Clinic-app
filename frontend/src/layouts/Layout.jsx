@@ -1,3 +1,5 @@
+import { NavLink } from 'react-router';
+
 const TABS = [
   { id: 'appointments', label: 'Appointments' },
   { id: 'patients', label: 'Patients' },
@@ -6,7 +8,7 @@ const TABS = [
   { id: 'dashboard', label: 'Dashboard', staffOnly: true },
 ];
 
-export default function Layout({ user, tab, onTabChange, onLogout, children }) {
+export default function Layout({ user, onLogout, children }) {
   const visible = TABS.filter((t) => !t.staffOnly || user.role !== 'DOCTOR');
 
   return (
@@ -21,9 +23,7 @@ export default function Layout({ user, tab, onTabChange, onLogout, children }) {
         </div>
         <nav className="tabs">
           {visible.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => onTabChange(t.id)}>
-              {t.label}
-            </button>
+            <NavLink key={t.id} to={`/${t.id}`}>{t.label}</NavLink>
           ))}
         </nav>
       </header>
