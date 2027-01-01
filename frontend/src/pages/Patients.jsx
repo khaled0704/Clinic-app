@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
+import PatientForm from '../components/PatientForm';
 
-const empty = { firstName: '', lastName: '', birthDate: '', gender: 'MALE', phone: '' };
+function age(birthDate) {
+  const birth = new Date(birthDate);
+  const now = new Date();
+  const years = now.getFullYear() - birth.getFullYear();
+  const hadBirthday =
+    now.getMonth() > birth.getMonth() ||
+    (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate());
+  return hadBirthday ? years : years - 1;
+}
 
 export default function Patients({ role }) {
   const [patients, setPatients] = useState([]);
-  const [form, setForm] = useState(empty);
+  const [search, setSearch] = useState('');
+  const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -16,57 +26,54 @@ export default function Patients({ role }) {
     load();
   }, []);
 
-  function change(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  function handleAdded(patient) {
+    setPatients([...patients, patient]);
+    setShowForm(false);
   }
 
-  async function handleAdd(e) {
-    e.preventDefault();
-    setError('');
-    const res = await fetch('/api/patients', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
-    });
-    if (!res.ok) return setError((await res.json()).error);
-    const patient = await res.json();
-    setPatients([...patients, patient]);
-    setForm(empty);
-  }
+  const query = search.trim().toLowerCase();
+  const found = patients.filter(
+    (p) => `${p.firstName} ${p.lastName}`.toLowerCase().includes(query) || p.phone.includes(query)
+  );
 
   return (
     <section>
-      <h2>Patients</h2>
-      {role !== 'DOCTOR' && (
-      <form className="entry" onSubmit={handleAdd}>
-        <input name="firstName" aria-label="First name" placeholder="First name" value={form.firstName} onChange={change} required />
-        <input name="lastName" aria-label="Last name" placeholder="Last name" value={form.lastName} onChange={change} required />
-        <input name="birthDate" type="date" aria-label="Birth date" value={form.birthDate} onChange={change} required />
-        <select name="gender" aria-label="Gender" value={form.gender} onChange={change}>
-          <option value="MALE">Male</option>
-          <option value="FEMALE">Female</option>
-        </select>
-        <input name="phone" aria-label="Phone" placeholder="Phone" value={form.phone} onChange={change} required />
-        <button type="submit">Add patient</button>
-      </form>
-      )}
+      <div className="page-head">
+        <h2>Patients</h2>
+        {role !== 'DOCTOR' && (
+          <button onClick={() => setShowForm(!showForm)}>{showForm ? 'Close' : 'New patient'}</button>
+        )}
+      </div>
+      {showForm && <PatientForm onAdded={handleAdded} />}
       {error && <p className="error">{error}</p>}
+
+      <input
+        className="search"
+        type="search"
+        aria-label="Search patients"
+        placeholder="Search by name or phone"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Name</th><th>Phone</th><th>Birth date</th></tr>
+            <tr><th>Name</th><th>Phone</th><th>Birth date</th><th>Age</th></tr>
           </thead>
           <tbody>
-            {patients.map((p) => (
+            {found.map((p) => (
               <tr key={p.id}>
                 <td>{p.firstName} {p.lastName}</td>
                 <td>{p.phone}</td>
                 <td>{p.birthDate.slice(0, 10)}</td>
+                <td>{age(p.birthDate)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {found.length === 0 && <p>No patient found.</p>}
     </section>
   );
 }

@@ -84,3 +84,4 @@ main { width: 100%; max-width: 1000px; padding: 32px; }
 .group { font-size: 20px; margin: 28px 0 10px; color: var(--door-dark); }
 .past { margin-top: 32px; }
 .past summary { cursor: pointer; font-weight: 700; color: var(--door); }
+.search { width: 100%; max-width: 360px; margin-bottom: 14px; }
