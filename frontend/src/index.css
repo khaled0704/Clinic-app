@@ -89,3 +89,4 @@ main { width: 100%; max-width: 1000px; padding: 32px; }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 14px; font-weight: 700; }
 .badge.ok { background: #e3f4ea; color: #17693f; }
 .badge.warn { background: #fdf0d2; color: #7a5600; }
+.history { margin-top: 28px; }
