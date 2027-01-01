@@ -1,23 +1,58 @@
-# React + Vite
+# Clinic management app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A web app for a small clinic: appointments, patients, invoices, medicine stock and a dashboard, with a model that flags appointments likely to be missed.
 
-Currently, two official plugins are available:
+![Dashboard](docs/screenshots/dashboard.png)
+![Appointments](docs/screenshots/appointments.png)
+![Stock](docs/screenshots/stock.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
+- Login with roles: admin, reception, doctor
+- A doctor sees only their own appointments
+- Booking with a check against double booking
+- Invoices for finished visits
+- Medicine stock with low-stock alerts and a movement history
+- No-show risk on upcoming appointments
 
-## React Compiler
+## Built with
+React, React Router, Node.js, Express, Prisma, PostgreSQL (Docker), Python, scikit-learn, FastAPI
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run it
+Needs Node.js, Python and Docker.
 
-## Expanding the Oxlint configuration
+1. Database: `docker compose up -d`
+2. Create `backend/.env`:
+   ```
+   DATABASE_URL="postgresql://clinic:clinic_dev@localhost:5433/clinic"
+   JWT_SECRET="put-a-long-random-text-here"
+   ```
+3. Backend, in `backend/`:
+   ```
+   npm install
+   npx prisma migrate deploy
+   npx prisma generate
+   node server.js
+   ```
+4. Demo data (erases the local database), in `backend/`, PowerShell:
+   ```
+   $env:SEED_PASSWORD = 'your-password'
+   node scripts/seed.js
+   ```
+   Log in as `admin@clinic.test` with that password.
+5. Frontend, in `frontend/`: `npm install`, then `npm run dev`
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## No-show prediction (optional)
+Download `KaggleV2-May-2016.csv` (Kaggle, "Medical Appointment No Shows") into `ai/data/`, then in `ai/`:
+```
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python clean.py
+python train.py
+uvicorn service:app --port 8000
+```
+The app works without this service; the risk tag is just hidden.
 
-## No-show prediction
-Logistic regression trained on the Kaggle "Medical Appointment No Shows" dataset (AUC 0.67).
-Limits: Brazilian data from 2016; about 1 in 3 flagged patients actually miss.
-
-In `ai`: create a venv, `pip install -r requirements.txt`, put the dataset in `data/`,
-run `python clean.py`, `python train.py`, then `uvicorn service:app --port 8000`.
+### Results and limits
+Logistic regression on 4 features: AUC 0.670, recall 0.52, precision 0.33.
+This is a weak signal: about two of three flagged patients do attend. The data comes from Brazil in 2016, so it is a demonstration, not something to base decisions on.
