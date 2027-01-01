@@ -29,6 +29,7 @@ model User {
   passwordHash String
   role         Role
   appointments Appointment[]
+  movements    StockMovement[]
 }
 
 model Patient {
@@ -68,4 +69,23 @@ model Invoice {
   status InvoiceStatus @default(UNPAID)
   createdAt DateTime @default(now())
   paidAt DateTime?
+}
+
+model Medicine {
+  id          Int             @id @default(autoincrement())
+  name        String          @unique
+  quantity    Int             @default(0)
+  minQuantity Int             @default(10)
+  movements   StockMovement[]
+}
+
+model StockMovement {
+  id         Int      @id @default(autoincrement())
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+  medicineId Int
+  change     Int
+  reason     String
+  user       User     @relation(fields: [userId], references: [id])
+  userId     Int
+  createdAt  DateTime @default(now())
 }

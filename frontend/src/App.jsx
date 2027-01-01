@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Patients from './Patients';
 import Appointments from './Appointments';
 import Invoices from './Invoices';
+import Stock from './Stock';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -74,12 +75,16 @@ export default function App() {
           {user.role !== 'DOCTOR' && (
             <button className={tab === 'invoices' ? 'active' : ''} onClick={() => setTab('invoices')}>Invoices</button>
           )}
+          {user.role !== 'DOCTOR' && (
+            <button className={tab === 'stock' ? 'active' : ''} onClick={() => setTab('stock')}>Stock</button>
+          )}
         </nav>
       </header>
       <main>
         {tab === 'appointments' && <Appointments role={user.role} />}
         {tab === 'patients' && <Patients role={user.role} />}
         {tab === 'invoices' && <Invoices />}
+        {tab === 'stock' && <Stock />}
       </main>    </>
   );
 }
