@@ -2,9 +2,6 @@
 
 A web app for a small clinic: appointments, patients, invoices, medicine stock and a dashboard, with a model that flags appointments likely to be missed.
 
-![Dashboard](docs/screenshots/dashboard.png)
-![Appointments](docs/screenshots/appointments.png)
-![Stock](docs/screenshots/stock.png)
 
 ## Features
 - Login with roles: admin, reception, doctor
