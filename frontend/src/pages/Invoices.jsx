@@ -1,32 +1,23 @@
 import { useEffect, useState } from 'react';
+import InvoiceForm from '../components/InvoiceForm';
 
 export default function Invoices() {
   const [invoices, setInvoices] = useState([]);
-  const [toBill, setToBill] = useState([]);
-  const [appointmentId, setAppointmentId] = useState('');
-  const [amount, setAmount] = useState('');
+  const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
 
   async function load() {
-    const inv = await fetch('/api/invoices');
-    if (inv.ok) setInvoices(await inv.json());
-    const app = await fetch('/api/appointments');
-    if (app.ok) setToBill((await app.json()).filter((a) => a.status === 'DONE' && !a.invoice));
+    const res = await fetch('/api/invoices');
+    if (!res.ok) return setError('Could not load invoices');
+    setInvoices(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
-  async function handleCreate(e) {
-    e.preventDefault();
-    setError('');
-    const res = await fetch('/api/invoices', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ appointmentId, amount }),
-    });
-    if (!res.ok) return setError((await res.json()).error);
-    setAppointmentId('');
-    setAmount('');
+  function handleCreated() {
+    setShowForm(false);
     load();
   }
 
@@ -37,26 +28,24 @@ export default function Invoices() {
     load();
   }
 
+  const unpaid = invoices
+    .filter((i) => i.status !== 'PAID')
+    .reduce((sum, i) => sum + Number(i.amount), 0);
+
   return (
     <section>
-      <h2>Invoices</h2>
-      <form className="entry" onSubmit={handleCreate}>
-        <select aria-label="Visit" value={appointmentId} onChange={(e) => setAppointmentId(e.target.value)} required>
-          <option value="">Choose a finished visit</option>
-          {toBill.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.patient.firstName} {a.patient.lastName}, {new Date(a.date).toLocaleDateString('fr-FR')}
-            </option>
-          ))}
-        </select>
-        <input type="number" step="0.001" min="0.001" placeholder="Amount (DT)" aria-label="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-        <button type="submit">Create invoice</button>
-      </form>
+      <div className="page-head">
+        <h2>Invoices</h2>
+        <button onClick={() => setShowForm(!showForm)}>{showForm ? 'Close' : 'New invoice'}</button>
+      </div>
+      {showForm && <InvoiceForm onCreated={handleCreated} />}
       {error && <p className="error">{error}</p>}
+      <p>Waiting for payment: <strong>{unpaid.toFixed(3)} DT</strong></p>
+
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Patient</th><th>Visit</th><th>Amount</th><th>Status</th></tr>
+            <tr><th>Patient</th><th>Visit</th><th>Amount</th><th>Status</th><th>Action</th></tr>
           </thead>
           <tbody>
             {invoices.map((i) => (
@@ -64,12 +53,20 @@ export default function Invoices() {
                 <td>{i.appointment.patient.firstName} {i.appointment.patient.lastName}</td>
                 <td>{new Date(i.appointment.date).toLocaleDateString('fr-FR')}</td>
                 <td>{Number(i.amount).toFixed(3)} DT</td>
-                <td>{i.status === 'PAID' ? 'Paid' : <button className="quiet" onClick={() => pay(i.id)}>Mark as paid</button>}</td>
+                <td>
+                  <span className={i.status === 'PAID' ? 'badge ok' : 'badge warn'}>
+                    {i.status === 'PAID' ? 'Paid' : 'Unpaid'}
+                  </span>
+                </td>
+                <td>
+                  {i.status !== 'PAID' && <button className="quiet" onClick={() => pay(i.id)}>Mark as paid</button>}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {invoices.length === 0 && <p>No invoices yet.</p>}
     </section>
   );
 }
