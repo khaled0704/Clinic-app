@@ -61,3 +61,7 @@ tr + tr td { border-top: 1px solid var(--line); }
 .login h1 { text-align: center; margin: 40px 0 8px; color: var(--door-dark); }
 .login label { display: flex; flex-direction: column; gap: 4px; }
 .risk { background: #fff1d1; color: #8a5a00; padding: 4px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
+.figures div { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.figures dt { color: #52677f; font-size: 14px; }
+.figures dd { margin: 4px 0 0; font-size: 28px; font-weight: 700; color: var(--door-dark); }

@@ -3,6 +3,7 @@ import Patients from './Patients';
 import Appointments from './Appointments';
 import Invoices from './Invoices';
 import Stock from './Stock';
+import Dashboard from './Dashboard';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -78,6 +79,9 @@ export default function App() {
           {user.role !== 'DOCTOR' && (
             <button className={tab === 'stock' ? 'active' : ''} onClick={() => setTab('stock')}>Stock</button>
           )}
+          {user.role !== 'DOCTOR' && (
+            <button className={tab === 'dashboard' ? 'active' : ''} onClick={() => setTab('dashboard')}>Dashboard</button>
+          )}
         </nav>
       </header>
       <main>
@@ -85,6 +89,7 @@ export default function App() {
         {tab === 'patients' && <Patients role={user.role} />}
         {tab === 'invoices' && <Invoices />}
         {tab === 'stock' && <Stock />}
+        {tab === 'dashboard' && <Dashboard />}
       </main>    </>
   );
 }

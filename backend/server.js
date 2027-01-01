@@ -170,6 +170,8 @@ app.get('/api/doctors', requireAuth,async(req,res)=>{
 
 app.use('/api/invoices', require('./routes/invoices'));
 app.use('/api/medicines',require('./routes/stock'));
+app.use('/api/dashboard', require('./routes/dashboard'));
+
 app.listen(PORT, ()=>{
     console.log(`Server running on http://localhost:${PORT}`);
 });
