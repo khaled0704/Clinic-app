@@ -1,42 +1,30 @@
 import { useEffect, useState } from 'react';
+import AppointmentForm from '../components/AppointmentForm';
+import VisitList from '../components/VisitList';
 
-const empty = { patientId: '', doctorId: '', date: '' };
-const labels = { DONE: 'Done', NO_SHOW: 'No-show', CANCELLED: 'Cancelled' };
+function groupByDay(list) {
+  const days = {};
+  for (const a of list) {
+    const day = new Date(a.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (!days[day]) days[day] = [];
+    days[day].push(a);
+  }
+  return Object.entries(days);
+}
 
 export default function Appointments({ role }) {
   const [appointments, setAppointments] = useState([]);
-  const [patients, setPatients] = useState([]);
-  const [doctors, setDoctors] = useState([]);
-  const [form, setForm] = useState(empty);
+  const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
 
-  async function get(url, save) {
-    const res = await fetch(url);
-    if (res.ok) save(await res.json());
+  async function load() {
+    const res = await fetch('/api/appointments');
+    if (res.ok) setAppointments(await res.json());
   }
 
   useEffect(() => {
-    get('/api/appointments', setAppointments);
-    get('/api/patients', setPatients);
-    get('/api/doctors', setDoctors);
+    load();
   }, []);
-
-  function change(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  }
-
-  async function handleBook(e) {
-    e.preventDefault();
-    setError('');
-    const res = await fetch('/api/appointments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, date: new Date(form.date).toISOString() }),
-    });
-    if (!res.ok) return setError((await res.json()).error);
-    setForm(empty);
-    get('/api/appointments', setAppointments);
-  }
 
   async function setStatus(id, status) {
     setError('');
@@ -46,67 +34,55 @@ export default function Appointments({ role }) {
       body: JSON.stringify({ status }),
     });
     if (!res.ok) return setError((await res.json()).error);
-    get('/api/appointments', setAppointments);
+    load();
   }
 
-  // group the appointments by day
-  const days = {};
-  for (const a of appointments) {
-    const day = new Date(a.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    if (!days[day]) days[day] = [];
-    days[day].push(a);
+  function handleBooked() {
+    setShowForm(false);
+    load();
+  }
+
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+
+  const today = appointments.filter((a) => new Date(a.date) >= start && new Date(a.date) < end);
+  const upcoming = appointments.filter((a) => new Date(a.date) >= end);
+  const past = appointments.filter((a) => new Date(a.date) < start).reverse();
+
+  function renderDays(list) {
+    return groupByDay(list).map(([day, visits]) => (
+      <div key={day}>
+        <h4 className="day">{day}</h4>
+        <VisitList visits={visits} onStatus={setStatus} />
+      </div>
+    ));
   }
 
   return (
     <section>
-      <h2>Appointments</h2>
-      {role !== 'DOCTOR' && (
-      <form className="entry" onSubmit={handleBook}>
-        <select name="patientId" aria-label="Patient" value={form.patientId} onChange={change} required>
-          <option value="">Choose a patient</option>
-          {patients.map((p) => (
-            <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
-          ))}
-        </select>
-        <select name="doctorId" aria-label="Doctor" value={form.doctorId} onChange={change} required>
-          <option value="">Choose a doctor</option>
-          {doctors.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
-        <input name="date" type="datetime-local" aria-label="Date and time" value={form.date} onChange={change} required />
-        <button type="submit">Book appointment</button>
-      </form>
-      )}
+      <div className="page-head">
+        <h2>Appointments</h2>
+        {role !== 'DOCTOR' && (
+          <button onClick={() => setShowForm(!showForm)}>{showForm ? 'Close' : 'New appointment'}</button>
+        )}
+      </div>
+      {showForm && <AppointmentForm onBooked={handleBooked} />}
       {error && <p className="error">{error}</p>}
-      {appointments.length === 0 && <p>No appointments yet. Book the first one above.</p>}
 
-      {Object.entries(days).map(([day, list]) => (
-        <div key={day}>
-          <h3 className="day">{day}</h3>
-          <ul className="agenda">
-            {list.map((a) => (
-              <li key={a.id} className={`visit ${a.status}`}>
-                <time>{new Date(a.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
-                <div className="who">
-                  <strong>{a.patient.firstName} {a.patient.lastName}</strong>
-                  <span>with {a.doctor.name}</span>
-                </div>
-                {a.risk?.high_risk && <span className="risk">⚠ High risk</span>}
-                {a.status === 'SCHEDULED' ? (
-                  <div className="actions">
-                    <button className="quiet" onClick={() => setStatus(a.id, 'DONE')}>Done</button>
-                    <button className="quiet" onClick={() => setStatus(a.id, 'NO_SHOW')}>No-show</button>
-                    <button className="quiet" onClick={() => setStatus(a.id, 'CANCELLED')}>Cancel</button>
-                  </div>
-                ) : (
-                  <span className="state">{labels[a.status]}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <h3 className="group">Today</h3>
+      {today.length > 0 ? <VisitList visits={today} onStatus={setStatus} /> : <p>No visits today.</p>}
+
+      <h3 className="group">Upcoming</h3>
+      {upcoming.length > 0 ? renderDays(upcoming) : <p>Nothing booked after today.</p>}
+
+      {past.length > 0 && (
+        <details className="past">
+          <summary>Past visits ({past.length})</summary>
+          {renderDays(past)}
+        </details>
+      )}
     </section>
   );
 }
